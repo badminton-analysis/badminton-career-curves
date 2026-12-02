@@ -696,6 +696,27 @@ img { max-width: 100%; }
     e.target.value = "";
   };
 
+  // Mouse: the tip sits beside the pointer and flips left near the edge. Touch: it sits
+  // above the finger (below when there is no room on screen), centred on it and kept
+  // inside the chart box, so the finger never covers it.
+  function placeTip(t, box, ev) {
+    const cb = box.getBoundingClientRect();
+    const x = ev.clientX - cb.left, y = ev.clientY - cb.top;
+    const w = t.offsetWidth, h = t.offsetHeight;
+    let left, top;
+    if (ev.pointerType === "touch" || ev.pointerType === "pen") {
+      const lift = 48;
+      left = Math.min(Math.max(8, x - w / 2), cb.width - w - 8);
+      top = ev.clientY - h - lift >= 8 ? y - h - lift : y + lift;
+    } else {
+      left = x + 14;
+      if (left + w > cb.width - 8) left = x - w - 14;
+      top = Math.max(8, y - 20);
+    }
+    t.style.left = `${Math.max(8, left)}px`;
+    t.style.top = `${top}px`;
+  }
+
   svg.addEventListener("pointermove", (ev) => {
     if (!data[state.d]) return;
     const box = svg.getBoundingClientRect();
@@ -730,11 +751,7 @@ img { max-width: 100%; }
       `<span class="nm"><i class="dot" style="background:${color(k)}"></i>${n}</span><b>${fmt(v)}</b>${live ? `<b class="lv">${fmt(lv)}</b>` : ""}${rel ? `<span class="odds">${Math.round(100 / (1 + 10 ** (-v / 400)))}%</span>` : ""}`).join("");
     tip.innerHTML = `<div class="lbl">${m}${rel ? "，相对同期前 20" : "，评分"}</div><div class="tgrid" style="grid-template-columns: auto repeat(${cols - 1}, auto)">${head}${body}</div>`;
     tip.hidden = false;
-    const cb = $("chartbox").getBoundingClientRect();
-    let left = ev.clientX - cb.left + 14;
-    if (left + tip.offsetWidth > cb.width - 8) left = ev.clientX - cb.left - tip.offsetWidth - 14;
-    tip.style.left = `${Math.max(8, left)}px`;
-    tip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
+    placeTip(tip, $("chartbox"), ev);
   });
   svg.addEventListener("pointerleave", () => {
     tip.hidden = true;
@@ -845,11 +862,7 @@ img { max-width: 100%; }
     c.setAttribute("x1", bx(b)); c.setAttribute("x2", bx(b)); c.setAttribute("visibility", "visible");
     btip.innerHTML = `<div class="lbl">回合占比 ${Math.round((b - 0.01) * 100)}–${Math.round((b + 0.01) * 100)}%</div><div class="row"><span>实际赢</span><b>${pct(act)}</b></div><div class="row"><span>公式</span><b>${pct(imp)}</b></div><div class="row"><span>场次（每场两方）</span><b>${n.toLocaleString("en-US")}</b></div>`;
     btip.hidden = false;
-    const cb = $("binbox").getBoundingClientRect();
-    let left = ev.clientX - cb.left + 14;
-    if (left + btip.offsetWidth > cb.width - 8) left = ev.clientX - cb.left - btip.offsetWidth - 14;
-    btip.style.left = `${Math.max(8, left)}px`;
-    btip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
+    placeTip(btip, $("binbox"), ev);
   });
   bsvg.addEventListener("pointerleave", () => { btip.hidden = true; const c = bsvg.querySelector("#bcursor"); if (c) c.setAttribute("visibility", "hidden"); });
   $("a-ms").onclick = () => { A.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); if (A.data) renderBasisDisc(); };
