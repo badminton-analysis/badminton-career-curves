@@ -60,7 +60,7 @@ svg { display: block; width: 100%; height: auto; }
 .axis text, .lbl { fill: var(--muted); font: 11px var(--mono); }
 .mark { fill: var(--muted); opacity: 0.55; font: 10px var(--mono); pointer-events: none; }
 .foot { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
-.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
 .tip b { font-family: var(--mono); font-weight: 500; }
 .tip .row { display: flex; gap: 12px; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .tip .tgrid { display: grid; gap: 2px 12px; align-items: baseline; font-variant-numeric: tabular-nums; }
@@ -697,17 +697,17 @@ img { max-width: 100%; }
   };
 
   // Mouse: the tip sits beside the pointer and flips left near the edge. Touch: it sits
-  // above the finger (below when there is no room on screen), centred on it and kept
-  // inside the chart box, so the finger never covers it.
+  // outside the chart, just above its top edge (over the controls), so neither the
+  // finger nor the tip hides the curves; if the chart's top is off screen it sticks to
+  // the top of the screen. It stays put while the finger moves.
   function placeTip(t, box, ev) {
     const cb = box.getBoundingClientRect();
     const x = ev.clientX - cb.left, y = ev.clientY - cb.top;
     const w = t.offsetWidth, h = t.offsetHeight;
     let left, top;
     if (ev.pointerType === "touch" || ev.pointerType === "pen") {
-      const lift = 48;
-      left = Math.min(Math.max(8, x - w / 2), cb.width - w - 8);
-      top = ev.clientY - h - lift >= 8 ? y - h - lift : y + lift;
+      left = Math.max(8, (cb.width - w) / 2);
+      top = cb.top - h - 8 >= 8 ? -h - 8 : 8 - cb.top;
     } else {
       left = x + 14;
       if (left + w > cb.width - 8) left = x - w - 14;
