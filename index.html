@@ -58,6 +58,8 @@ label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--
 .chartbox { position: relative; }
 svg { display: block; width: 100%; height: auto; }
 .axis text, .lbl { fill: var(--muted); font: 11px var(--mono); }
+.mark { fill: var(--muted); opacity: 0.55; font: 10px var(--mono); pointer-events: none; }
+.foot { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
 .tip b { font-family: var(--mono); font-weight: 500; }
 .tip .row { display: flex; gap: 12px; justify-content: space-between; font-variant-numeric: tabular-nums; }
@@ -474,6 +476,7 @@ img { max-width: 100%; }
       <p>把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因是模型已经有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收：关掉斜率时，男单对数损失是 0.5621，加上转化能力降到 0.5617，仍不如带斜率的 0.5609。个人部分又太小、太不稳定，难以靠它改进预测。所以预测用按回合，回看"谁赢得多"时两种都看。</p>
     </section>
   </div>
+  <footer class="foot">由 badminton-analysis 制作 · 赛果来自 BWF 和维基百科（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" rel="license">CC BY-SA 4.0</a>） · 转载请注明出处</footer>
 </div>
 
 <script>
@@ -583,6 +586,11 @@ img { max-width: 100%; }
       g += `<line x1="${x}" x2="${x}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="var(--muted)"></line>`;
       g += `<text class="lbl" x="${x}" y="${H - M.b + 17}" text-anchor="middle">${y}</text>`;
     }
+    // Source address in the lower-right corner, under the curves, so screenshots carry it.
+    const markX = W - M.r - 6, markY = H - M.b - 8;
+    g += narrow()
+      ? `<text class="mark" x="${markX}" y="${markY - 12}" text-anchor="end">badminton-analysis.github.io</text><text class="mark" x="${markX}" y="${markY}" text-anchor="end">/badminton-career-curves</text>`
+      : `<text class="mark" x="${markX}" y="${markY}" text-anchor="end">badminton-analysis.github.io/badminton-career-curves</text>`;
     g += `<defs><clipPath id="plot"><rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}"></rect></clipPath></defs><g clip-path="url(#plot)">`;
     picks.forEach((p, i) => {
       const col = color(state.picks[state.d].indexOf(p.n));
