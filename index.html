@@ -100,19 +100,37 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
    narrow windows, a sticky rail on the right when there is room beside the text. */
 .doc { display: grid; gap: 20px; }
 .doc > * { min-width: 0; }
-.doc h2 { scroll-margin-top: 12px; }
-.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; }
-.toc-title { margin: 0 0 4px; font-family: var(--display); font-weight: 700; color: var(--fg); }
-.toc ol { margin: 0; padding-left: 1.4em; color: var(--muted); }
+.doc h2 { scroll-margin-top: 60px; }
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 0.88rem; }
+/* Narrow screens: a bar that sticks to the top of the window, showing the section in
+   view; tap to open the full list, pick a section and it closes again. */
+.has-toc { display: block; }
+.has-toc > .toc { margin-bottom: 20px; }
+.toc { position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.toc-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.toc-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.toc-label { font-family: var(--display); font-weight: 700; }
+.toc-cur { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toc-chev { color: var(--muted); transition: transform .2s; }
+.toc.open .toc-chev { transform: rotate(180deg); }
+.toc-title { display: none; margin: 0 0 4px; font-family: var(--display); font-weight: 700; color: var(--fg); }
+.toc ol { display: none; margin: 0; padding: 0 14px 10px 2.4em; max-height: 60vh; overflow-y: auto; color: var(--muted); }
+.toc.open ol { display: block; }
 .toc li { margin: 2px 0; }
-.toc a { color: var(--muted); text-decoration: none; }
+.toc a { display: inline-block; padding: 3px 0; color: var(--muted); text-decoration: none; }
 .toc a:hover { color: var(--fg); text-decoration: underline; }
 .toc a[aria-current="true"] { color: var(--accent); font-weight: 600; }
 .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 1000px) {
-  .has-toc { grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; }
+  .has-toc { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; }
+  .has-toc > .toc { margin-bottom: 0; }
   .has-toc > .doc { grid-column: 1; grid-row: 1; }
-  .has-toc > .toc { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .has-toc > .toc { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 10px 14px; box-shadow: none; }
+  .toc-toggle { display: none; }
+  .toc-title { display: block; }
+  .toc ol { display: block; padding: 0 0 0 1.4em; max-height: none; overflow: visible; }
+  .toc a { padding: 0; }
+  .doc h2 { scroll-margin-top: 12px; }
 }
 /* Analysis view: a reading column with tables and one chart. */
 .prose { max-width: 70ch; }
@@ -905,7 +923,8 @@ img { max-width: 100%; }
   }
 
   // Contents for 评分方法 and 按回合与按胜负. Links scroll in place and leave the
-  // address alone, since the hash picks the tab. The section in view is highlighted.
+  // address alone, since the hash picks the tab. The section in view is highlighted,
+  // and on narrow screens named in the collapsed bar.
   const tocs = ["view-method", "view-basis"].map((id) => {
     const view = $(id), doc = document.createElement("div");
     doc.className = "doc";
@@ -914,15 +933,19 @@ img { max-width: 100%; }
     const nav = document.createElement("nav");
     nav.className = "toc";
     nav.setAttribute("aria-label", "本页目录");
-    nav.innerHTML = `<p class="toc-title">目录</p><ol>${heads.map((h, i) => `<li><a href="#" data-i="${i}">${h.textContent}</a></li>`).join("")}</ol>`;
+    nav.innerHTML = `<button class="toc-toggle" type="button" aria-expanded="false" aria-controls="toc-${id}"><span class="toc-label">目录</span><span class="toc-cur"></span><span class="toc-chev" aria-hidden="true">▾</span></button><p class="toc-title">目录</p><ol id="toc-${id}">${heads.map((h, i) => `<li><a href="#" data-i="${i}">${h.textContent}</a></li>`).join("")}</ol>`;
+    const toggle = nav.querySelector(".toc-toggle");
+    const setOpen = (open) => { nav.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
     nav.addEventListener("click", (e) => {
+      if (e.target.closest(".toc-toggle")) { setOpen(!nav.classList.contains("open")); return; }
       const a = e.target.closest("a"); if (!a) return;
       e.preventDefault();
+      setOpen(false);
       heads[+a.dataset.i].scrollIntoView({ behavior: "smooth", block: "start" });
     });
     view.append(nav, doc);
     view.classList.add("has-toc");
-    return { view, heads, links: [...nav.querySelectorAll("a")] };
+    return { view, heads, nav, setOpen, cur: nav.querySelector(".toc-cur"), links: [...nav.querySelectorAll("a")] };
   });
   let tocFrame = 0;
   function markToc() {
@@ -932,8 +955,12 @@ img { max-width: 100%; }
       let k = 0;
       t.heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) k = i; });
       t.links.forEach((a, i) => a.setAttribute("aria-current", String(i === k)));
+      if (t.heads[k]) t.cur.textContent = t.heads[k].textContent;
     }
   }
+  // A tap outside the open list, or Esc, closes it.
+  document.addEventListener("click", (e) => { for (const t of tocs) if (!t.nav.contains(e.target)) t.setOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const t of tocs) t.setOpen(false); });
   window.addEventListener("scroll", () => { if (!tocFrame) tocFrame = requestAnimationFrame(markToc); }, { passive: true });
 
   function route(scroll) {
