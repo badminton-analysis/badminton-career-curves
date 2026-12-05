@@ -210,12 +210,20 @@ a { color: var(--accent); text-underline-offset: 2px; }
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; font-size: 14px; }
 img { max-width: 100%; }
+/* Singles careers and the simulator: the top level of the site, above each page's own tabs. */
+.discs { display: flex; width: max-content; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; }
+.discs a:hover { color: var(--fg); }
+.discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
+.discs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) { .discs { width: 100%; } .discs a { flex: 1; padding: 8px 4px; text-align: center; } }
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <header>
+    <nav class="discs" aria-label="页面"><a href="index.html" aria-current="page">单打生涯</a><a href="simulate.html">比赛模拟</a></nav>
     <h1>羽毛球单打生涯曲线</h1>
     <p class="lede">1980 年 3 月至 2026 年 7 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。</p>
     <nav class="tabs" aria-label="页面">
